@@ -2,7 +2,7 @@
 
 **Web application attack detection, WAF hardening, and automated incident response — end to end.**
 
-[![ci](https://github.com/YOUR_USERNAME/webshield-soc/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/webshield-soc/actions/workflows/ci.yml)
+[![ci](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -37,7 +37,7 @@ flowchart LR
 ## Quick start
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/webshield-soc.git
+git clone https://github.com/QuintonMcReynolds/webshield-soc.git
 cd webshield-soc
 pip install -r requirements-dev.txt   # only pytest + ruff; runtime is stdlib-only
 make demo
