@@ -3,6 +3,7 @@
 **Web application attack detection, WAF hardening, and automated incident response — end to end.**
 
 [![ci](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml)
+[![docker](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker-build-cloud.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker-build-cloud.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -135,6 +136,17 @@ make lab-up && make lab-attack
 docker compose -f lab/docker-compose.yml logs --no-log-prefix waf > lab-access.log
 python -m webshield run -i lab-access.log
 ```
+
+## Docker
+
+The image is built on **Docker Build Cloud** by `.github/workflows/docker-build-cloud.yml`. The tests run inside the build first, then a multi-arch (amd64 + arm64) image is pushed to Docker Hub with an SBOM and provenance attestations.
+
+```bash
+docker run --rm DOCKER_ACCOUNT/webshield-soc                    # full demo
+docker run --rm -v /var/log/nginx:/logs:ro DOCKER_ACCOUNT/webshield-soc run -i /logs/access.log
+```
+
+Build locally with `docker build -t webshield-soc .`, or `docker buildx build --builder cloud-<account>-<builder> .` to use Build Cloud from your laptop.
 
 ## Testing
 
