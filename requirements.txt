@@ -1,0 +1,3 @@
+# Runtime has no required deps (stdlib only).
+# Optional: live AWS WAF blocking
+boto3>=1.34

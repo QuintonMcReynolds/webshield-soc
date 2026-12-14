@@ -1,0 +1,31 @@
+# Optional live lab: OWASP Juice Shop behind NGINX + ModSecurity + OWASP CRS
+# with the WebShield custom rules loaded.
+#
+#   docker compose -f lab/docker-compose.yml up -d
+#   open http://localhost:8080  (attack it with the commands in lab/attack.sh)
+#   docker compose -f lab/docker-compose.yml logs --no-log-prefix waf > lab-access.log
+#   python -m webshield run -i lab-access.log
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    expose:
+      - "3000"
+
+  waf:
+    image: owasp/modsecurity-crs:nginx-alpine
+    depends_on:
+      - juice-shop
+    ports:
+      - "8080:8080"
+    environment:
+      BACKEND: http://juice-shop:3000
+      PORT: "8080"
+      PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      MODSEC_RULE_ENGINE: "On"          # set to DetectionOnly while tuning
+      MODSEC_RESP_BODY_ACCESS: "On"     # needed for response-side rule 1000020
+      MODSEC_AUDIT_LOG_FORMAT: JSON
+    volumes:
+      # Loaded before CRS so local rules and tuning take effect first
+      - ../waf/modsecurity/webshield-custom.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro

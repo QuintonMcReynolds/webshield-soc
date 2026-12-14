@@ -1,0 +1,24 @@
+title: Web Cross-Site Scripting Attempt
+id: 0b8f4c2e-5d1a-4a7f-8e3b-2c9d6a1f4b02
+status: experimental
+description: Detects reflected XSS payloads in the request query string (WebShield WS-002).
+author: WebShield SOC
+date: 2026-12-01
+tags:
+  - attack.initial-access
+  - attack.t1189
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains:
+      - '<script'
+      - '%3Cscript'
+      - 'javascript:'
+      - 'onerror='
+      - 'onload='
+      - 'document.cookie'
+  condition: selection
+falsepositives:
+  - Developer testing
+level: medium

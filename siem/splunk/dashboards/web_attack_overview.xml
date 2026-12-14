@@ -1,0 +1,135 @@
+<form version="1.1" theme="dark">
+  <label>WebShield - Web Application Attack Overview</label>
+  <description>Web attack activity, WAF effectiveness and automated response status.</description>
+  <fieldset submitButton="false">
+    <input type="time" token="t">
+      <label>Time range</label>
+      <default><earliest>-24h@h</earliest><latest>now</latest></default>
+    </input>
+    <input type="text" token="ip">
+      <label>Source IP filter</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <single>
+        <title>Attack requests</title>
+        <search>
+          <query>index=web clientip=$ip$ | eval u=lower(urldecode(urldecode(uri)))
+| where match(u, "union\s+select|or\s+1=1|&lt;script|\.\./|/etc/passwd|\$\{jndi:") | stats count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xf8be34","0xdc4e41"]</option>
+        <option name="rangeValues">[10,100]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>WAF block rate</title>
+        <search>
+          <query>index=waf sourcetype=aws:waf | stats count(eval(action="BLOCK")) AS b count AS t | eval rate=round(b/t*100,2)."%" | fields rate</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>IPs auto-blocked by SOAR</title>
+        <search>
+          <query>index=soar sourcetype=webshield:case decision=BLOCK | stats dc(src_ip)</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Possible compromise (WS-103)</title>
+        <search>
+          <query>index=notable rule_id="WS-103" | stats count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="colorMode">block</option>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <chart>
+        <title>Attack categories over time</title>
+        <search>
+          <query>index=web clientip=$ip$ | eval u=lower(urldecode(urldecode(uri)))
+| eval category=case(match(u,"union\s+select|or\s+1=1|sleep\("),"SQLi", match(u,"&lt;script|onerror=|javascript:"),"XSS",
+  match(u,"\.\./|/etc/passwd"),"Traversal", match(_raw,"\$\{jndi:"),"Log4Shell",
+  match(useragent,"(?i)nikto|sqlmap|nuclei|gobuster"),"Scanner")
+| where isnotnull(category) | timechart span=15m count BY category</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+      </chart>
+    </panel>
+    <panel>
+      <chart>
+        <title>Response codes for attack requests (did they get through?)</title>
+        <search>
+          <query>index=web clientip=$ip$ | eval u=lower(urldecode(urldecode(uri)))
+| where match(u, "union\s+select|or\s+1=1|&lt;script|\.\./|/etc/passwd|\$\{jndi:")
+| eval outcome=case(status IN (403,406,429),"Blocked", status&gt;=500,"Backend error", status&lt;300,"Succeeded", true(),"Other")
+| stats count BY outcome</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">pie</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <map>
+        <title>Attack sources</title>
+        <search>
+          <query>index=web | eval u=lower(urldecode(uri)) | where match(u,"union|&lt;script|\.\./|jndi")
+| iplocation clientip | geostats count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </map>
+    </panel>
+    <panel>
+      <table>
+        <title>Top attacking IPs (enriched)</title>
+        <search>
+          <query>index=web clientip=$ip$ | eval u=lower(urldecode(urldecode(uri)))
+| where match(u, "union\s+select|or\s+1=1|&lt;script|\.\./|/etc/passwd|\$\{jndi:") OR match(useragent,"(?i)nikto|sqlmap|nuclei")
+| stats count dc(uri_path) AS targets values(status) AS statuses latest(useragent) AS ua BY clientip
+| lookup threat_intel ip AS clientip OUTPUT reputation tags
+| iplocation clientip | table clientip Country reputation tags count targets statuses ua | sort - count | head 20</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <drilldown>
+          <set token="ip">$row.clientip$</set>
+        </drilldown>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Top WAF terminating rules (tuning candidates)</title>
+        <search>
+          <query>index=waf sourcetype=aws:waf action=BLOCK | stats count dc(httpRequest.clientIp) AS unique_ips BY terminatingRuleId
+| eval fp_hint=if(unique_ips&gt;200,"High IP diversity - review for false positives","") | sort - count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+</form>

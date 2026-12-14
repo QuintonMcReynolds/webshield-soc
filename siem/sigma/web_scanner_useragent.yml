@@ -1,0 +1,28 @@
+title: Offensive Security Scanner User-Agent
+id: 1a7c3e5b-9d2f-4b8a-8c6e-4f0b2d9a1c05
+status: experimental
+description: Detects user-agents of common offensive web scanners (WebShield WS-006).
+author: WebShield SOC
+date: 2026-12-01
+tags:
+  - attack.reconnaissance
+  - attack.t1595.002
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-user-agent|contains:
+      - 'sqlmap'
+      - 'nikto'
+      - 'nuclei'
+      - 'masscan'
+      - 'acunetix'
+      - 'wpscan'
+      - 'gobuster'
+  filter_internal:
+    c-ip|cidr:
+      - '10.0.0.0/8'
+  condition: selection and not filter_internal
+falsepositives:
+  - Internal vulnerability management scans (filtered by CIDR - adjust to your scanner ranges)
+level: medium

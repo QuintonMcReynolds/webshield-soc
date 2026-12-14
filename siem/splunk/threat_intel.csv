@@ -1,0 +1,6 @@
+ip,reputation,country,asn_org,tags
+203.0.113.10,92,NL,Example Bulletproof Hosting,sqli;scanner;tor-exit
+203.0.113.50,78,RU,Example VPS Provider,bruteforce;credential-stuffing
+192.0.2.77,55,US,Example Cloud,scanner
+192.0.2.200,100,CN,Example Hosting Ltd,log4shell;botnet-c2
+203.0.113.25,20,DE,Example Residential ISP,

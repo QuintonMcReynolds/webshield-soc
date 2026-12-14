@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Unit tests
+        run: pytest -q
+      - name: End-to-end demo (dry run)
+        run: |
+          python -m webshield simulate -o /tmp/access.log
+          python -m webshield run -i /tmp/access.log
+
+  sigma:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install sigma-cli pysigma-backend-splunk
+      - name: Validate Sigma rules and convert to Splunk SPL
+        run: sigma convert -t splunk --without-pipeline siem/sigma/
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=waf/aws-waf init -backend=false
+      - run: terraform -chdir=waf/aws-waf fmt -check
+      - run: terraform -chdir=waf/aws-waf validate
