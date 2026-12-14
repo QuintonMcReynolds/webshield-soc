@@ -3,7 +3,7 @@
 **Web application attack detection, WAF hardening, and automated incident response — end to end.**
 
 [![ci](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/ci.yml)
-[![docker](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker-build-cloud.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker-build-cloud.yml)
+[![docker](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker.yml/badge.svg)](https://github.com/QuintonMcReynolds/webshield-soc/actions/workflows/docker.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -139,14 +139,15 @@ python -m webshield run -i lab-access.log
 
 ## Docker
 
-The image is built on **Docker Build Cloud** by `.github/workflows/docker-build-cloud.yml`. The tests run inside the build first, then a multi-arch (amd64 + arm64) image is pushed to Docker Hub with an SBOM and provenance attestations.
+Every push to `main` builds the image on free GitHub-hosted runners (`.github/workflows/docker.yml`). The unit tests run inside the build first. Then a multi-arch (amd64 + arm64) image is published to GitHub Container Registry with an SBOM and provenance, and the published image is smoke-tested.
 
 ```bash
-docker run --rm DOCKER_ACCOUNT/webshield-soc                    # full demo
-docker run --rm -v /var/log/nginx:/logs:ro DOCKER_ACCOUNT/webshield-soc run -i /logs/access.log
+docker run --rm ghcr.io/quintonmcreynolds/webshield-soc:latest                     # full demo
+docker run --rm -v /var/log/nginx:/logs:ro ghcr.io/quintonmcreynolds/webshield-soc \
+  run -i /logs/access.log                                                          # your own logs
 ```
 
-Build locally with `docker build -t webshield-soc .`, or `docker buildx build --builder cloud-<account>-<builder> .` to use Build Cloud from your laptop.
+To also mirror to Docker Hub, set the repo variable `DOCKER_ACCOUNT` and the secret `DOCKER_ACCESS_TOKEN`.
 
 ## Testing
 
