@@ -110,7 +110,7 @@ Each case is written to `output/cases/` as JSON (for ticketing APIs) and Markdow
 - **Defense in depth, with shared IDs.** The same `WS-xxx` ID shows up as a ModSecurity tag, a Sigma rule, a Splunk search, and a Python rule, so WAF blocks and SIEM alerts can be correlated.
 - **Did it work?** Most web-attack alerts are noise. WS-103 looks for whether a payload actually got a success or error response back. That's the question an analyst needs answered first.
 - **Safe automation.** Every action is a dry run unless you pass `--live`. Allowlisted ranges are never blocked. Terraform ignores changes to the IP set, so `terraform apply` won't wipe blocks added by the SOAR playbook.
-- **Tune narrowly.** The false-positive example removes one CRS rule for one parameter on one path. It doesn't disable the rule set.
+- **Tune carefully, then re-test.** The lab caught an early tuning rule that disabled SQLi detection on Juice Shop's search box and let `' OR 1=1--` reach the database. It was removed; every exclusion now has to pass the attack suite first (see `waf/modsecurity/webshield-custom.conf`).
 
 ## Going live
 
